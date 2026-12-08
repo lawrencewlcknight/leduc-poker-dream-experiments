@@ -1,0 +1,13 @@
+{
+  "source_repository": "https://github.com/lawrencewlcknight/fhp-deep-cfr-experiments",
+  "source_commit": "c72f559e5395cd301c28a5291b230678b32bda2e",
+  "files": {
+    "duplicate.py": "1b7c7cf9890ad5fafa86a1a8b659ccb6e6f1e72f47624396db912be8dba1990f",
+    "statistics.py": "73416221ea1580338f91a309a18b60b5254df35197d11abf4d26da118b3cc925",
+    "game.py": "ed23db3e8a682988020d05a6917d8fa8ebfac83173d95aee3e54430807bcbceb",
+    "cards.py": "f33e177c722f417b3c1b815cae82a87bece04c490ac657e2d4e07f21df500834",
+    "equity.py": "5c3ecdd131ce2886def9d1c4a913b3a93ee5caf1003d9777cf32324dc1a2ba96",
+    "published_preflop.py": "2fcc0d760562746953a16d04d3bf6d470ad4c7c26b69688bf2b1b5fee765df83",
+    "rule_agents.py": "dd4e31ad3a6110d5c421917df2c51bf3aa0a03d134f0462dcb78eb690a2d12f1"
+  }
+}

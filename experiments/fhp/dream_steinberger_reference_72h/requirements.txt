@@ -1,0 +1,12 @@
+# Isolated CPU runtime for author-reference DREAM FHP. This experiment runs
+# directly from the pinned checkout; it does not install the legacy Leduc package.
+numpy==1.26.4
+open_spiel==1.6.3
+scipy==1.13.1
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.7.0+cpu; platform_system == "Linux"
+torch==2.7.0; platform_system == "Darwin"
+absl-py==2.3.1
+attrs==25.4.0
+contextlib2==21.6.0
+ml-collections==0.1.1
