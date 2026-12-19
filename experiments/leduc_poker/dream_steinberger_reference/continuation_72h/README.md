@@ -128,6 +128,23 @@ bash gcp/run_dream_steinberger_reference_72h.sh status
 Expected retry job: `drm47-author72h-20261219-train`. Preparation of these
 instructions does not restore permissions or submit the retry.
 
+### Approved relaunch on 19 December 2026
+
+After user approval, only the two runtime roles above were restored. Preflight
+verified both roles and all 20 pinned source objects. The retry was submitted
+at 01:57:38 UTC and entered `RUNNING` at 01:58:20 UTC with all five tasks running.
+Task logs confirmed full checkpoint validation and entry into the resumed
+training loop for every seed by 01:59:59 UTC, with a 72-hour cumulative target.
+The original learner revision and training configuration remain unchanged.
+
+Active run: `drm47-author72h-20261219`; Batch job:
+`drm47-author72h-20261219-train`. Results use this run's prefix in the same
+bucket. To inspect this retry rather than the failed default run:
+
+```bash
+DREAM_RUN_ID=drm47-author72h-20261219 bash gcp/run_dream_steinberger_reference_72h.sh status
+```
+
 ## Planned analysis
 
 The primary comparison is the **paired change in SINGLE exploitability from
