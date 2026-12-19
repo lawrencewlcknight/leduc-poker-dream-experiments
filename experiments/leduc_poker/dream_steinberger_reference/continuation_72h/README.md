@@ -59,8 +59,11 @@ bash gcp/run_dream_steinberger_reference_72h.sh preflight
 ```
 
 The prepared specification is `outputs/drm47-author72h-20261218/batch.json`.
-Preflight checks all 20 pinned source objects and refuses an active continuation
-job. The worker atomically claims its destination prefix, refusing reuse. The
+Preflight checks the worker's direct project-level `roles/batch.agentReporter`
+and `roles/logging.logWriter` grants, checks all 20 pinned source objects and
+refuses an active continuation job. It reads IAM policy without changing it;
+conditional, custom or inherited grants require a separate access review.
+The worker atomically claims its destination prefix, refusing reuse. The
 generated job embeds the input manifest and runs the original learner revision;
 there is no requirement to push the new launcher before execution.
 
@@ -82,6 +85,48 @@ If a worker failed before uploading any continuation checkpoint, inspect the
 failure and start a new destination using `DREAM_RUN_ID=drm47-author72h-NEWID`.
 Do not reuse a prefix with an active writer. Existing continuation checkpoints
 are required for all five seeds when using `resume`.
+
+## Startup failure on 18 December 2026
+
+The Git branch is `dream-exp47-72h-continuation`; the submitted Batch job was
+`drm47-author72h-20261218-train` in project `clever-overview-399515`, region
+`europe-west1`. It was submitted at 01:44:52 UTC and failed at 02:07:15 UTC,
+before training began, with no VM agent reporting within 1,080 seconds.
+The continuation output prefix contained no objects when checked on 19 December.
+
+Project audit logs record removal of `roles/batch.agentReporter` and
+`roles/logging.logWriter` from
+`leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com` at
+17:11:36 UTC on 16 December. Both grants were still absent on 19 December.
+Its bucket-level `roles/storage.objectAdmin` grant remains present. This accounts
+for the startup failure and missing agent logs; no learner change is indicated.
+
+Restoring access requires the project administrator's approval because these
+grants were removed in a broader IAM change. The two required runtime grants
+can be restored with the following commands **after approval**:
+
+```bash
+gcloud projects add-iam-policy-binding clever-overview-399515 \
+  --member=serviceAccount:leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com \
+  --role=roles/batch.agentReporter --condition=None
+gcloud projects add-iam-policy-binding clever-overview-399515 \
+  --member=serviceAccount:leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com \
+  --role=roles/logging.logWriter --condition=None
+```
+
+Once access is restored, use a fresh destination and job name. The failed job
+has no continuation checkpoint, so this is a `run` from the original 36-hour
+states rather than `resume` from the failed continuation:
+
+```bash
+export DREAM_RUN_ID=drm47-author72h-20261219
+bash gcp/run_dream_steinberger_reference_72h.sh preflight
+bash gcp/run_dream_steinberger_reference_72h.sh run
+bash gcp/run_dream_steinberger_reference_72h.sh status
+```
+
+Expected retry job: `drm47-author72h-20261219-train`. Preparation of these
+instructions does not restore permissions or submit the retry.
 
 ## Planned analysis
 

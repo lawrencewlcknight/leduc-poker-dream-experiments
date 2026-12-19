@@ -28,6 +28,7 @@ PROJECT = "clever-overview-399515"
 REGION = "europe-west1"
 RUN_ID = "drm47-author72h-20261218"
 SERVICE_ACCOUNT = "leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com"
+WORKER_ROLES = ("roles/batch.agentReporter", "roles/logging.logWriter")
 
 
 def load_manifest(path=MANIFEST):
@@ -178,6 +179,25 @@ def cloud_json(*args):
     return json.loads(subprocess.check_output(["gcloud", *args, "--format=json"], text=True))
 
 
+def check_worker_roles(policy):
+    """Require this launcher's documented, direct project-level runtime grants.
+
+    This deliberately does not infer effective access from conditional, custom
+    or inherited roles. Such IAM setups need review before using this launcher.
+    """
+    member = f"serviceAccount:{SERVICE_ACCOUNT}"
+    granted = {binding["role"] for binding in policy.get("bindings", [])
+               if member in binding.get("members", []) and not binding.get("condition")}
+    missing = sorted(set(WORKER_ROLES) - granted)
+    if missing:
+        raise ValueError(
+            f"Worker {SERVICE_ACCOUNT} is missing the launcher's required direct "
+            f"project IAM grants in {PROJECT}: {', '.join(missing)}. "
+            "No job was submitted. Have the project administrator review these "
+            "grants before retrying; preflight does not change permissions."
+        )
+
+
 def preflight(manifest, *, run_id=RUN_ID, resume_destination=False):
     # Refuse concurrent workers before submitting a second job to the same prefix.
     jobs = cloud_json("batch", "jobs", "list", "--project", PROJECT, "--location", REGION,
@@ -185,6 +205,7 @@ def preflight(manifest, *, run_id=RUN_ID, resume_destination=False):
     active = [j["name"] for j in jobs if j["status"]["state"] not in {"SUCCEEDED", "FAILED", "DELETION_IN_PROGRESS"}]
     if active:
         raise ValueError(f"Continuation already has active Batch jobs: {active}")
+    check_worker_roles(cloud_json("projects", "get-iam-policy", PROJECT))
     source = cloud_json("batch", "jobs", "describe", manifest["source_job_id"],
                         "--project", PROJECT, "--location", REGION)
     if source["status"]["state"] != "SUCCEEDED":
@@ -205,7 +226,8 @@ def preflight(manifest, *, run_id=RUN_ID, resume_destination=False):
     with ThreadPoolExecutor(max_workers=5) as pool:
         seeds = list(pool.map(check_seed, manifest["seeds"]))
     return {"source_manifest_sha256": manifest_digest(manifest), "target_training_hours": 72,
-            "run_id": run_id, "resume_destination": resume_destination, "seeds": seeds}
+            "run_id": run_id, "resume_destination": resume_destination, "seeds": seeds,
+            "worker_service_account": SERVICE_ACCOUNT, "verified_worker_roles": list(WORKER_ROLES)}
 
 
 def main(argv=None):

@@ -10,8 +10,8 @@ import sys
 import pytest
 
 from gcp.dream_steinberger_reference_72h_batch import (
-    CHECK_STATE, MANIFEST, RUN_ID, SOURCE_COMMIT, SOURCE_RUN, STAGE_SOURCE,
-    build_job, load_manifest, preflight,
+    CHECK_STATE, MANIFEST, RUN_ID, SERVICE_ACCOUNT, SOURCE_COMMIT, SOURCE_RUN, STAGE_SOURCE,
+    WORKER_ROLES, build_job, check_worker_roles, load_manifest, preflight,
 )
 
 
@@ -120,6 +120,37 @@ def test_preflight_rejects_active_writer(monkeypatch):
     monkeypatch.setattr(launcher, "cloud_json", lambda *args: [{"name": "existing", "status": {"state": "RUNNING"}}])
     with pytest.raises(ValueError, match="active Batch jobs"):
         preflight(load_manifest())
+
+
+@pytest.mark.parametrize("missing_role", WORKER_ROLES)
+def test_preflight_rejects_removed_worker_grants_before_reading_checkpoints(monkeypatch, missing_role):
+    from gcp import dream_steinberger_reference_72h_batch as launcher
+    calls = []
+    def fake_cloud(*args):
+        calls.append(args)
+        if args[:3] == ("batch", "jobs", "list"):
+            return []
+        if args[:2] == ("projects", "get-iam-policy"):
+            return {"bindings": [{"role": role, "members": [f"serviceAccount:{SERVICE_ACCOUNT}"]}
+                                 for role in WORKER_ROLES if role != missing_role]}
+        pytest.fail("Must stop before downloading source or submitting a job")
+    monkeypatch.setattr(launcher, "cloud_json", fake_cloud)
+    with pytest.raises(ValueError, match=missing_role):
+        preflight(load_manifest())
+    assert len(calls) == 2
+
+
+def test_worker_role_check_accepts_required_grants_and_rejects_conditional_or_other_members():
+    policy = {"bindings": [{"role": role, "members": [f"serviceAccount:{SERVICE_ACCOUNT}"]}
+                           for role in WORKER_ROLES]}
+    check_worker_roles(policy)
+    policy["bindings"][0]["condition"] = {"expression": "false"}
+    with pytest.raises(ValueError, match="roles/batch.agentReporter"):
+        check_worker_roles(policy)
+    del policy["bindings"][0]["condition"]
+    policy["bindings"][0]["members"] = ["serviceAccount:another-worker@example.com"]
+    with pytest.raises(ValueError, match="roles/batch.agentReporter"):
+        check_worker_roles(policy)
 
 
 def test_prepare_wrapper_has_no_cloud_side_effects(tmp_path):
