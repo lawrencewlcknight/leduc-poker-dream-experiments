@@ -166,9 +166,30 @@ mode.
 ## Google Cloud Batch
 
 `gcp/dream_steinberger_fhp_72h_batch.py` generates JSON without launching a job.
-Training defaults to five parallel tasks, one standard **n2-highmem-8** per seed:
-eight vCPUs, 64 GB RAM (60,000 MiB requested), a 200 GB balanced boot disk and
-eight Torch threads. The [Batch Debian 12 image family](https://docs.cloud.google.com/batch/docs/view-os-images) is explicit, retaining
+The launcher defaults to project **`praxis-citron-391817`** and compute region
+**`us-central1`**. The generated Batch allocation policy explicitly restricts VM
+placement to that region. Workers use
+`leduc-dream-runner@praxis-citron-391817.iam.gserviceaccount.com` and write to
+`gs://praxis-citron-391817-leduc-poker-dream-results`.
+The existing bucket is located in `europe-west1`; the region setting controls
+compute placement, not the bucket's storage location.
+
+Training defaults to five parallel tasks, one on-demand **n2-custom-8-16384** per seed:
+eight vCPUs, 16 GiB RAM (15,000 MiB requested), a 200 GB balanced boot disk and
+eight Torch threads, with no GPU. The full cohort therefore allocates 40 vCPUs,
+80 GiB RAM and 1,000 GB of boot disks. Each seed targets 72 active training hours.
+
+Full-capacity compact replay totals 2,001,599,808 bytes (1.86 GiB) across both
+players and all twelve logical actors. Actors execute sequentially, fitting uses minibatches, and the
+historical-policy reader memory-maps at most four archive chunks at a time.
+These bounds make 16 GiB a reasonable allocation, but replay storage is not total
+process memory: models, optimizers, caches, checkpoint serialization/restoration,
+and evaluation add overhead. Peak memory has not yet been measured in a full
+production run. Validate full-buffer fitting, checkpoint saving/restoration and
+evaluation as well as the full-recipe pilot before treating this as an empirically
+validated limit; a short pilot alone does not establish eventual peak memory.
+
+The [Batch Debian 12 image family](https://docs.cloud.google.com/batch/docs/view-os-images) is explicit, retaining
 the Python 3.11 operating-system series; exact Python and package versions are
 recorded and checked on resume. The wall-time ceiling is 168 hours, not a runtime estimate.
 Automatic retries are disabled. Smoke and pilot modes default to one seed,
@@ -196,10 +217,40 @@ dependencies publish before recovery pointers, including on exit. Temporary
 files are excluded and upload failures return nonzero.
 
 The shell launcher `gcp/run_dream_steinberger_fhp_72h.sh` defaults to `dry-run`.
-Set `RUN_ID`, `REPO_REF`, `BUCKET`, `SA_EMAIL`; set `PROJECT_ID` and `REGION` when
-submitting. Explicit `run`, `smoke-cloud` and `pilot-cloud` actions submit jobs.
+Set `RUN_ID` and `REPO_REF` (or `SOURCE_ARCHIVE_URI` and `SOURCE_ARCHIVE_SHA256`).
+`PROJECT_ID`, `REGION`, `BUCKET` and `SA_EMAIL` may override the Praxis defaults;
+the same `REGION` is used for both Batch submission and VM placement. The Python
+builder also accepts `--region` when used directly; its JSON does not select the
+submission project, so direct `gcloud batch jobs submit` calls must pass
+`--project praxis-citron-391817 --location us-central1`.
+Explicit `run`, `smoke-cloud` and `pilot-cloud` actions submit jobs.
 For a reviewable pilot specification use `KIND=pilot` with `dry-run`. Seed and
 parallelism overrides are optional; smoke/pilot keep the one-seed default.
+
+```bash
+export PROJECT_ID="praxis-citron-391817"
+export REGION="us-central1"
+export BUCKET="gs://praxis-citron-391817-leduc-poker-dream-results"
+export SA_EMAIL="leduc-dream-runner@praxis-citron-391817.iam.gserviceaccount.com"
+export REPO_REF="FULL_PUSHED_40_CHARACTER_COMMIT_SHA"
+unset SOURCE_ARCHIVE_URI SOURCE_ARCHIVE_SHA256 MAX_ITERATIONS MAX_WALL_HOURS JOB_ID JOB_JSON
+
+# One seed, one full production iteration on the same 16 GiB VM.
+export RUN_ID="dream-fhp-exp48-pilot-$(date -u '+%Y%m%d-%H%M%S')"
+SEEDS=1234 PARALLELISM=1 KIND=pilot bash gcp/run_dream_steinberger_fhp_72h.sh dry-run
+SEEDS=1234 PARALLELISM=1 bash gcp/run_dream_steinberger_fhp_72h.sh pilot-cloud
+bash gcp/run_dream_steinberger_fhp_72h.sh status
+```
+
+After reviewing the pilot, use a fresh prefix for the five-seed 72-hour study:
+
+```bash
+export RUN_ID="dream-fhp-exp48-72h-$(date -u '+%Y%m%d-%H%M%S')"
+export KIND=train TRAINING_HOURS=72 SEEDS=1234,2025,31415,27182,16180 PARALLELISM=5
+bash gcp/run_dream_steinberger_fhp_72h.sh dry-run
+bash gcp/run_dream_steinberger_fhp_72h.sh run
+bash gcp/run_dream_steinberger_fhp_72h.sh status
+```
 
 For cloud recovery, keep run ID, source and bucket unchanged, select only the
 interrupted seeds with `SEEDS`, and use `resume` with a new `JOB_ID`. The wrapper

@@ -12,8 +12,9 @@ from pathlib import Path
 
 REPO_URL = "https://github.com/lawrencewlcknight/leduc-poker-dream-experiments.git"
 MODULE = "experiments.fhp.dream_steinberger_reference_72h.run"
-BUCKET_ROOT = "gs://clever-overview-399515-leduc-poker-dream-results"
-SERVICE_ACCOUNT = "leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com"
+BUCKET_ROOT = "gs://praxis-citron-391817-leduc-poker-dream-results"
+SERVICE_ACCOUNT = "leduc-dream-runner@praxis-citron-391817.iam.gserviceaccount.com"
+REGION = "us-central1"
 BOOT_IMAGE = "projects/batch-custom-image/global/images/family/batch-debian-12-official"
 
 
@@ -62,6 +63,8 @@ def validate_args(args) -> None:
         raise ValueError("--bucket-root must be a gs:// bucket or prefix")
     if not args.service_account or not args.repo_url:
         raise ValueError("service account and repository URL must not be empty")
+    if not re.fullmatch(r"[a-z]+(?:-[a-z]+)+[0-9]+", args.region):
+        raise ValueError("--region must be a GCP region, for example us-central1, not a zone")
     if not math.isfinite(args.training_hours) or args.training_hours <= 0:
         raise ValueError("--training-hours must be positive and finite")
     wall = wall_hours(args)
@@ -254,7 +257,7 @@ def build_job(args) -> dict:
         "taskGroups": [{
             "taskSpec": {
                 "runnables": [{"script": {"text": _script(args)}}],
-                "computeResource": {"cpuMilli": 8000, "memoryMib": 60000},
+                "computeResource": {"cpuMilli": 8000, "memoryMib": 15000},
                 "maxRetryCount": 0,
                 "maxRunDuration": f"{math.ceil(wall_hours(args) * 3600)}s",
             },
@@ -263,9 +266,10 @@ def build_job(args) -> dict:
             "taskCountPerNode": 1,
         }],
         "allocationPolicy": {
+            "location": {"allowedLocations": [f"regions/{args.region}"]},
             "serviceAccount": {"email": args.service_account},
             "instances": [{"policy": {
-                "machineType": "n2-highmem-8",
+                "machineType": "n2-custom-8-16384",
                 "provisioningModel": "STANDARD",
                 "bootDisk": {"sizeGb": 200, "type": "pd-balanced", "image": BOOT_IMAGE},
             }}],
@@ -285,6 +289,7 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--source-archive-sha256", help="Required SHA256 of the exact source archive bytes")
     parser.add_argument("--repo-url", default=REPO_URL)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--region", default=REGION, help="Region for Batch VM placement")
     parser.add_argument("--bucket-root", default=BUCKET_ROOT)
     parser.add_argument("--service-account", default=SERVICE_ACCOUNT)
     parser.add_argument("--seeds", type=parse_seeds, default=None,
