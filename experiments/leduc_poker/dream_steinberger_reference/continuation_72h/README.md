@@ -22,7 +22,7 @@ an extension of Experiment 47; the learner's experiment identifier stays 47.
 - Evaluate every 30 active minutes and at outstanding original node milestones.
   Save resumable state every two active hours and at the final endpoint.
 - Five `n2-standard-8` workers, one seed per worker, 200 GB disks, in
-  `europe-west1`. Each new task has a 96-hour wall limit and no automatic retries.
+  `us-central1`. Each new task has a 96-hour wall limit and no automatic retries.
   Evaluation, policy fitting, checkpoint I/O and uploads are outside active time.
 
 ## Source recovery and integrity
@@ -41,8 +41,8 @@ The runner verifies configuration, source hashes and numerical versions before
 restoring the learner. The launcher also checks the saved seed, endpoint and
 complete historical-network count.
 
-The new cloud prefix is `gs://clever-overview-399515-leduc-poker-dream-results/`
-`drm47-author72h-20261218/seed_SEED/`. Original checkpoints are read-only inputs.
+The new cloud prefix is `gs://praxis-citron-391817-leduc-poker-dream-results/`
+`drm47-author72h-praxis-20261219/seed_SEED/`. Original checkpoints are read-only inputs.
 Each new output keeps the original 36-hour full checkpoint and copies of its
 metadata and summary under `continuation_source/`. Historical metric rows are
 reconstructed from the checkpoint, then extended. Old portable policy exports
@@ -58,10 +58,11 @@ bash gcp/run_dream_steinberger_reference_72h.sh prepare
 bash gcp/run_dream_steinberger_reference_72h.sh preflight
 ```
 
-The prepared specification is `outputs/drm47-author72h-20261218/batch.json`.
+The prepared specification is `outputs/drm47-author72h-praxis-20261219/batch.json`.
 Preflight checks the worker's direct project-level `roles/batch.agentReporter`
-and `roles/logging.logWriter` grants, checks all 20 pinned source objects and
-refuses an active continuation job. It reads IAM policy without changing it;
+and `roles/logging.logWriter` grants, direct bucket object-user/object-admin access,
+and all 20 pinned source objects. It refuses active jobs, including jobs still
+being deleted. It reads IAM policy without changing it;
 conditional, custom or inherited grants require a separate access review.
 The worker atomically claims its destination prefix, refusing reuse. The
 generated job embeds the input manifest and runs the original learner revision;
@@ -86,64 +87,61 @@ failure and start a new destination using `DREAM_RUN_ID=drm47-author72h-NEWID`.
 Do not reuse a prefix with an active writer. Existing continuation checkpoints
 are required for all five seeds when using `resume`.
 
-## Startup failure on 18 December 2026
+## Project migration on 19 December 2026
 
-The Git branch is `dream-exp47-72h-continuation`; the submitted Batch job was
-`drm47-author72h-20261218-train` in project `clever-overview-399515`, region
-`europe-west1`. It was submitted at 01:44:52 UTC and failed at 02:07:15 UTC,
-before training began, with no VM agent reporting within 1,080 seconds.
-The continuation output prefix contained no objects when checked on 19 December.
+The continuation now targets project `praxis-citron-391817`, with Batch submission
+and VM placement both in `us-central1`. Its worker is
+`leduc-dream-runner@praxis-citron-391817.iam.gserviceaccount.com`. This worker's
+Batch Agent Reporter, Logs Writer and bucket Object Admin grants already exist;
+no permission changes were needed for this migration.
 
-Project audit logs record removal of `roles/batch.agentReporter` and
-`roles/logging.logWriter` from
-`leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com` at
-17:11:36 UTC on 16 December. Both grants were still absent on 19 December.
-Its bucket-level `roles/storage.objectAdmin` grant remains present. This accounts
-for the startup failure and missing agent logs; no learner change is indicated.
+All 20 required source objects already existed in the Praxis results bucket.
+Their sizes, MD5 and CRC32C checksums match the frozen original manifest.
+`source_manifest_praxis.json` pins their Praxis generations and retains the
+original object URIs and source-manifest digest as provenance. It also records
+the original source job's verified `SUCCEEDED` state. The loader rejects any
+content or endpoint changes relative to `source_manifest.json`. Preflight and
+workers now use only Praxis cloud resources; the old project is historical
+provenance rather than a live dependency.
 
-Restoring access requires the project administrator's approval because these
-grants were removed in a broader IAM change. The two required runtime grants
-can be restored with the following commands **after approval**:
+The existing Praxis bucket is located in `europe-west1`; compute is in
+`us-central1` as requested. This uses the same existing bucket as the other
+DREAM experiments. Numerical settings, five seeds, original learner revision,
+36-hour source states and the 72-hour cumulative target are unchanged.
 
-```bash
-gcloud projects add-iam-policy-binding clever-overview-399515 \
-  --member=serviceAccount:leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com \
-  --role=roles/batch.agentReporter --condition=None
-gcloud projects add-iam-policy-binding clever-overview-399515 \
-  --member=serviceAccount:leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com \
-  --role=roles/logging.logWriter --condition=None
-```
-
-Once access is restored, use a fresh destination and job name. The failed job
-has no continuation checkpoint, so this is a `run` from the original 36-hour
-states rather than `resume` from the failed continuation:
+The new default run is `drm47-author72h-praxis-20261219`, producing Batch job
+`drm47-author72h-praxis-20261219-train`. If an earlier run ID is still exported
+in your shell, select the new one explicitly:
 
 ```bash
-export DREAM_RUN_ID=drm47-author72h-20261219
+export DREAM_RUN_ID=drm47-author72h-praxis-20261219
 bash gcp/run_dream_steinberger_reference_72h.sh preflight
 bash gcp/run_dream_steinberger_reference_72h.sh run
 bash gcp/run_dream_steinberger_reference_72h.sh status
 ```
 
-Expected retry job: `drm47-author72h-20261219-train`. Preparation of these
-instructions does not restore permissions or submit the retry.
-
-### Approved relaunch on 19 December 2026
-
-After user approval, only the two runtime roles above were restored. Preflight
-verified both roles and all 20 pinned source objects. The retry was submitted
-at 01:57:38 UTC and entered `RUNNING` at 01:58:20 UTC with all five tasks running.
-Task logs confirmed full checkpoint validation and entry into the resumed
-training loop for every seed by 01:59:59 UTC, with a 72-hour cumulative target.
-The original learner revision and training configuration remain unchanged.
-
-Active run: `drm47-author72h-20261219`; Batch job:
-`drm47-author72h-20261219-train`. Results use this run's prefix in the same
-bucket. To inspect this retry rather than the failed default run:
+To see the new project's schedule:
 
 ```bash
-DREAM_RUN_ID=drm47-author72h-20261219 bash gcp/run_dream_steinberger_reference_72h.sh status
+gcloud batch jobs list --project=praxis-citron-391817 --location=us-central1
 ```
+
+This migration prepares and validates the launch configuration; it does not
+submit a new training job.
+
+### Previous attempts in the old project
+
+`drm47-author72h-20261218-train` failed before training because a 16 December
+project IAM change removed the worker's reporting and logging roles. After
+user approval, those two roles were restored and
+`drm47-author72h-20261219-train` was submitted at 01:57:38 UTC on 19 December.
+All five learners validated their 36-hour checkpoints and began continuation
+training by 01:59:59 UTC.
+
+The user then requested cancellation to move projects. That job was deleted,
+and audit logs confirmed deletion of all five VMs by 02:22:42 UTC. The Praxis
+continuation starts from the original frozen 36-hour endpoints, not the brief
+cancelled attempt.
 
 ## Planned analysis
 

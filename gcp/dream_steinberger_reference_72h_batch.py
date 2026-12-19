@@ -19,32 +19,50 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from gcp.dream_steinberger_reference_batch import build_job as original_job, make_parser as original_parser
 
-MANIFEST = ROOT / "experiments/leduc_poker/dream_steinberger_reference/continuation_72h/source_manifest.json"
+ORIGINAL_MANIFEST = ROOT / "experiments/leduc_poker/dream_steinberger_reference/continuation_72h/source_manifest.json"
+MANIFEST = ORIGINAL_MANIFEST.with_name("source_manifest_praxis.json")
 SEEDS = (1234, 2025, 31415, 27182, 16180)
 SOURCE_RUN = "drm47-author36h-20261207-233942"
 SOURCE_COMMIT = "68a4e1739ad52ff9742d2bb88a4a97059fcefba3"
-BUCKET = "gs://clever-overview-399515-leduc-poker-dream-results"
-PROJECT = "clever-overview-399515"
-REGION = "europe-west1"
-RUN_ID = "drm47-author72h-20261218"
-SERVICE_ACCOUNT = "leduc-dream-runner@clever-overview-399515.iam.gserviceaccount.com"
+PROJECT = "praxis-citron-391817"
+BUCKET = f"gs://{PROJECT}-leduc-poker-dream-results"
+REGION = "us-central1"
+RUN_ID = "drm47-author72h-praxis-20261219"
+SERVICE_ACCOUNT = f"leduc-dream-runner@{PROJECT}.iam.gserviceaccount.com"
 WORKER_ROLES = ("roles/batch.agentReporter", "roles/logging.logWriter")
 
 
 def load_manifest(path=MANIFEST):
     manifest = json.loads(Path(path).read_text())
+    original = json.loads(ORIGINAL_MANIFEST.read_text())
+    verification = manifest.get("storage_verification", {})
+    source_job = verification.get("source_job", {})
+    if (verification.get("source_manifest_sha256") != manifest_digest(original)
+            or verification.get("bucket") != BUCKET
+            or source_job.get("name") != (
+                "projects/clever-overview-399515/locations/europe-west1/jobs/" + original["source_job_id"])
+            or source_job.get("status", {}).get("state") != "SUCCEEDED"):
+        raise ValueError("Praxis inputs require the verified original manifest and completed source job record")
     if (manifest.get("schema_version") != 1 or manifest.get("experiment_id") != 47
             or manifest.get("source_run_id") != SOURCE_RUN
             or manifest.get("repo_ref") != SOURCE_COMMIT
             or manifest.get("target_training_hours") != 72
             or tuple(s["seed"] for s in manifest["seeds"]) != SEEDS):
         raise ValueError("The continuation must retain Experiment 47's source and five seeds")
-    for seed in manifest["seeds"]:
+    for seed, original_seed in zip(manifest["seeds"], original["seeds"]):
         if not 36 * 3600 <= seed["active_training_seconds"] < 37 * 3600:
             raise ValueError("Expected a completed 36-hour source checkpoint")
         if set(seed["objects"]) != {"checkpoint", "requirements", "metadata", "summary"}:
             raise ValueError("The complete checkpoint and its provenance are required")
-        for obj in seed["objects"].values():
+        if ({k: v for k, v in seed.items() if k != "objects"}
+                != {k: v for k, v in original_seed.items() if k != "objects"}):
+            raise ValueError("Praxis inputs must preserve the original seed endpoint")
+        for role, obj in seed["objects"].items():
+            original_obj = original_seed["objects"][role]
+            if (obj.get("original_uri") != original_obj["uri"] or any(
+                    obj[key] != original_obj[key]
+                    for key in ("size", "md5_hash", "crc32c_hash", "original_relative_path"))):
+                raise ValueError("Praxis input content must match the frozen original object")
             expected_prefix = f"{BUCKET}/{SOURCE_RUN}/seed_{seed['seed']}/"
             expected_uri = expected_prefix + obj["original_relative_path"] + "#" + obj["generation"]
             if (obj["uri"] != expected_uri or not re.fullmatch(r"[0-9]+", obj["generation"])
@@ -198,18 +216,26 @@ def check_worker_roles(policy):
         )
 
 
+def check_worker_storage(policy):
+    member = f"serviceAccount:{SERVICE_ACCOUNT}"
+    grants = {binding["role"] for binding in policy.get("bindings", [])
+              if member in binding.get("members", []) and not binding.get("condition")}
+    if not grants.intersection({"roles/storage.objectAdmin", "roles/storage.objectUser"}):
+        raise ValueError(f"Worker {SERVICE_ACCOUNT} needs a direct object-user or object-admin "
+                         f"grant on {BUCKET} to read inputs and write results; no job was submitted")
+
+
 def preflight(manifest, *, run_id=RUN_ID, resume_destination=False):
     # Refuse concurrent workers before submitting a second job to the same prefix.
     jobs = cloud_json("batch", "jobs", "list", "--project", PROJECT, "--location", REGION,
                       "--filter", f"name:{run_id}")
-    active = [j["name"] for j in jobs if j["status"]["state"] not in {"SUCCEEDED", "FAILED", "DELETION_IN_PROGRESS"}]
+    active = [j["name"] for j in jobs if j["status"]["state"] not in {"SUCCEEDED", "FAILED"}]
     if active:
         raise ValueError(f"Continuation already has active Batch jobs: {active}")
     check_worker_roles(cloud_json("projects", "get-iam-policy", PROJECT))
-    source = cloud_json("batch", "jobs", "describe", manifest["source_job_id"],
-                        "--project", PROJECT, "--location", REGION)
-    if source["status"]["state"] != "SUCCEEDED":
-        raise ValueError("Original 36-hour training must be complete")
+    check_worker_storage(cloud_json("storage", "buckets", "get-iam-policy", BUCKET))
+    # load_manifest checks the completed source-job snapshot and byte identities.
+    # Launching in Praxis requires no live API calls to the former project.
 
     def check_seed(entry):
         for obj in entry["objects"].values():
@@ -226,7 +252,9 @@ def preflight(manifest, *, run_id=RUN_ID, resume_destination=False):
     with ThreadPoolExecutor(max_workers=5) as pool:
         seeds = list(pool.map(check_seed, manifest["seeds"]))
     return {"source_manifest_sha256": manifest_digest(manifest), "target_training_hours": 72,
+            "project": PROJECT, "region": REGION, "bucket": BUCKET,
             "run_id": run_id, "resume_destination": resume_destination, "seeds": seeds,
+            "worker_storage_verified": True,
             "worker_service_account": SERVICE_ACCOUNT, "verified_worker_roles": list(WORKER_ROLES)}
 
 
@@ -243,6 +271,7 @@ def main(argv=None):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(job, indent=2) + "\n")
     print(f"Prepared {args.output}; no job has been submitted.")
+    print(f"Project: {PROJECT}; compute region: {REGION}; worker: {SERVICE_ACCOUNT}")
     if args.preflight:
         report = preflight(manifest, run_id=args.run_id, resume_destination=args.resume_destination)
         path = args.output.with_suffix(".preflight.json")

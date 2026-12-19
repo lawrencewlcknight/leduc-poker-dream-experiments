@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "experiment_id": 47,
+  "continuation": "36h_to_72h",
+  "source_run_id": "drm47-author36h-20261207-233942",
+  "source_job_id": "drm47-author36h-20261207-233942-train",
+  "repo_ref": "68a4e1739ad52ff9742d2bb88a4a97059fcefba3",
+  "target_training_hours": 72.0,
+  "recovery_date": "2026-12-18",
+  "seeds": [
+    {
+      "seed": 1234,
+      "iteration": 695,
+      "active_training_seconds": 129602.3907018691,
+      "nodes_touched": 9915326,
+      "objects": {
+        "checkpoint": {
+          "size": 724839303,
+          "generation": "1796983403059264",
+          "md5_hash": "h9JCoTZBkugRwPtrQgNZfg==",
+          "crc32c_hash": "YGTNCA==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/checkpoints/seed_1234_iter_695_full.pt#1796983403059264",
+          "original_relative_path": "checkpoints/seed_1234_iter_695_full.pt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/checkpoints/seed_1234_iter_695_full.pt#1797556532983320"
+        },
+        "requirements": {
+          "size": 278,
+          "generation": "1796983403031623",
+          "md5_hash": "RqheKzbG9lxoN5tXlQorKw==",
+          "crc32c_hash": "KpDRAw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/environment_requirements.txt#1796983403031623",
+          "original_relative_path": "environment_requirements.txt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/environment_requirements.txt#1797556532969064"
+        },
+        "metadata": {
+          "size": 7222,
+          "generation": "1796983403040129",
+          "md5_hash": "OmpGi49cV+DpeoqZrEsS1A==",
+          "crc32c_hash": "QJDRQQ==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/experiment_metadata.json#1796983403040129",
+          "original_relative_path": "experiment_metadata.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/experiment_metadata.json#1797556532976194"
+        },
+        "summary": {
+          "size": 1605,
+          "generation": "1796983402879866",
+          "md5_hash": "qQxzWGrQJ5zTfxo/hRzWrQ==",
+          "crc32c_hash": "ym0TsQ==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/analysis/training_summary.json#1796983402879866",
+          "original_relative_path": "analysis/training_summary.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_1234/analysis/training_summary.json#1797556532884732"
+        }
+      }
+    },
+    {
+      "seed": 2025,
+      "iteration": 698,
+      "active_training_seconds": 129675.4927367267,
+      "nodes_touched": 9865631,
+      "objects": {
+        "checkpoint": {
+          "size": 726006663,
+          "generation": "1796983403739852",
+          "md5_hash": "3Q7NvcbnyLGNO8x1ntqMjQ==",
+          "crc32c_hash": "7FyVJQ==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/checkpoints/seed_2025_iter_698_full.pt#1796983403739852",
+          "original_relative_path": "checkpoints/seed_2025_iter_698_full.pt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/checkpoints/seed_2025_iter_698_full.pt#1797556532954132"
+        },
+        "requirements": {
+          "size": 278,
+          "generation": "1796983403705399",
+          "md5_hash": "RqheKzbG9lxoN5tXlQorKw==",
+          "crc32c_hash": "KpDRAw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/environment_requirements.txt#1796983403705399",
+          "original_relative_path": "environment_requirements.txt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/environment_requirements.txt#1797556532934629"
+        },
+        "metadata": {
+          "size": 7222,
+          "generation": "1796983403708544",
+          "md5_hash": "9A/4GRvyN0I9vkMCha8i+A==",
+          "crc32c_hash": "yBzhyw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/experiment_metadata.json#1796983403708544",
+          "original_relative_path": "experiment_metadata.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/experiment_metadata.json#1797556532994469"
+        },
+        "summary": {
+          "size": 1609,
+          "generation": "1796983403540353",
+          "md5_hash": "v/B0zr/QYMFCNX4IUooDaQ==",
+          "crc32c_hash": "7fAIjg==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/analysis/training_summary.json#1796983403540353",
+          "original_relative_path": "analysis/training_summary.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_2025/analysis/training_summary.json#1797556532949474"
+        }
+      }
+    },
+    {
+      "seed": 31415,
+      "iteration": 703,
+      "active_training_seconds": 129655.74850175502,
+      "nodes_touched": 10049681,
+      "objects": {
+        "checkpoint": {
+          "size": 732948871,
+          "generation": "1796983404400076",
+          "md5_hash": "kfELAHwEpT/dJfRtoi8ViQ==",
+          "crc32c_hash": "WTERpw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/checkpoints/seed_31415_iter_703_full.pt#1796983404400076",
+          "original_relative_path": "checkpoints/seed_31415_iter_703_full.pt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/checkpoints/seed_31415_iter_703_full.pt#1797556532944615"
+        },
+        "requirements": {
+          "size": 278,
+          "generation": "1796983404381181",
+          "md5_hash": "RqheKzbG9lxoN5tXlQorKw==",
+          "crc32c_hash": "KpDRAw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/environment_requirements.txt#1796983404381181",
+          "original_relative_path": "environment_requirements.txt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/environment_requirements.txt#1797556533001505"
+        },
+        "metadata": {
+          "size": 7224,
+          "generation": "1796983404400024",
+          "md5_hash": "u427tR0kc/BF5lBCRZQ9bQ==",
+          "crc32c_hash": "VFKhpg==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/experiment_metadata.json#1796983404400024",
+          "original_relative_path": "experiment_metadata.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/experiment_metadata.json#1797556533026838"
+        },
+        "summary": {
+          "size": 1616,
+          "generation": "1796983404220741",
+          "md5_hash": "ygxG119uMxZ07fWfewxx5w==",
+          "crc32c_hash": "UJW7vA==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/analysis/training_summary.json#1796983404220741",
+          "original_relative_path": "analysis/training_summary.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_31415/analysis/training_summary.json#1797556532932873"
+        }
+      }
+    },
+    {
+      "seed": 27182,
+      "iteration": 697,
+      "active_training_seconds": 129734.75294182889,
+      "nodes_touched": 9870174,
+      "objects": {
+        "checkpoint": {
+          "size": 725656775,
+          "generation": "1796983404057148",
+          "md5_hash": "YBFh6clVwvNRW2lNca4Sqw==",
+          "crc32c_hash": "OTFAqA==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/checkpoints/seed_27182_iter_697_full.pt#1796983404057148",
+          "original_relative_path": "checkpoints/seed_27182_iter_697_full.pt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/checkpoints/seed_27182_iter_697_full.pt#1797556532975888"
+        },
+        "requirements": {
+          "size": 278,
+          "generation": "1796983404026805",
+          "md5_hash": "RqheKzbG9lxoN5tXlQorKw==",
+          "crc32c_hash": "KpDRAw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/environment_requirements.txt#1796983404026805",
+          "original_relative_path": "environment_requirements.txt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/environment_requirements.txt#1797556533032185"
+        },
+        "metadata": {
+          "size": 7224,
+          "generation": "1796983404037894",
+          "md5_hash": "ugRRwjAsk6gFmzxa7wEhSA==",
+          "crc32c_hash": "D2plpQ==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/experiment_metadata.json#1796983404037894",
+          "original_relative_path": "experiment_metadata.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/experiment_metadata.json#1797556532962785"
+        },
+        "summary": {
+          "size": 1613,
+          "generation": "1796983403870769",
+          "md5_hash": "arXjmyNOReLDo+wZfqv8xQ==",
+          "crc32c_hash": "8z2sJg==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/analysis/training_summary.json#1796983403870769",
+          "original_relative_path": "analysis/training_summary.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_27182/analysis/training_summary.json#1797556532950476"
+        }
+      }
+    },
+    {
+      "seed": 16180,
+      "iteration": 720,
+      "active_training_seconds": 129765.6910854562,
+      "nodes_touched": 10226653,
+      "objects": {
+        "checkpoint": {
+          "size": 749541383,
+          "generation": "1796983403400046",
+          "md5_hash": "KSW4Z5uwvh9mvOX4c0VSOQ==",
+          "crc32c_hash": "VT4WKA==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/checkpoints/seed_16180_iter_720_full.pt#1796983403400046",
+          "original_relative_path": "checkpoints/seed_16180_iter_720_full.pt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/checkpoints/seed_16180_iter_720_full.pt#1797556532952578"
+        },
+        "requirements": {
+          "size": 278,
+          "generation": "1796983403381680",
+          "md5_hash": "RqheKzbG9lxoN5tXlQorKw==",
+          "crc32c_hash": "KpDRAw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/environment_requirements.txt#1796983403381680",
+          "original_relative_path": "environment_requirements.txt",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/environment_requirements.txt#1797556533009092"
+        },
+        "metadata": {
+          "size": 7224,
+          "generation": "1796983403375515",
+          "md5_hash": "Rk1s/1su1dya8mVXss0kCA==",
+          "crc32c_hash": "6jlQ/A==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/experiment_metadata.json#1796983403375515",
+          "original_relative_path": "experiment_metadata.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/experiment_metadata.json#1797556532924366"
+        },
+        "summary": {
+          "size": 1613,
+          "generation": "1796983403197958",
+          "md5_hash": "OIyuw+UFTdXzRIOFJpZAcw==",
+          "crc32c_hash": "WcrDRw==",
+          "uri": "gs://praxis-citron-391817-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/analysis/training_summary.json#1796983403197958",
+          "original_relative_path": "analysis/training_summary.json",
+          "original_uri": "gs://clever-overview-399515-leduc-poker-dream-results/drm47-author36h-20261207-233942/seed_16180/analysis/training_summary.json#1797556532957450"
+        }
+      }
+    }
+  ],
+  "storage_verification": {
+    "verified_utc": "2026-12-19T02:28:44.939407+00:00",
+    "source_manifest_sha256": "5ac750c00eee393af0191d333f03e07f724e28380e424dc75e2915ee0f84d3c0",
+    "bucket": "gs://praxis-citron-391817-leduc-poker-dream-results",
+    "source_job": {
+      "name": "projects/clever-overview-399515/locations/europe-west1/jobs/drm47-author36h-20261207-233942-train",
+      "uid": "drm47-author36h-20-9c025c71-d0bc-4ace0",
+      "status": {
+        "state": "SUCCEEDED"
+      },
+      "createTime": "2026-12-07T23:39:44.276170752Z",
+      "updateTime": "2026-12-09T16:17:23.213672051Z"
+    }
+  }
+}

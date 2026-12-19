@@ -10,8 +10,9 @@ import sys
 import pytest
 
 from gcp.dream_steinberger_reference_72h_batch import (
-    CHECK_STATE, MANIFEST, RUN_ID, SERVICE_ACCOUNT, SOURCE_COMMIT, SOURCE_RUN, STAGE_SOURCE,
-    WORKER_ROLES, build_job, check_worker_roles, load_manifest, preflight,
+    BUCKET, CHECK_STATE, MANIFEST, ORIGINAL_MANIFEST, PROJECT, REGION, RUN_ID, SERVICE_ACCOUNT,
+    SOURCE_COMMIT, SOURCE_RUN, STAGE_SOURCE, WORKER_ROLES, build_job, check_worker_roles,
+    check_worker_storage, load_manifest, preflight,
 )
 
 
@@ -30,7 +31,12 @@ def test_job_pins_original_learner_and_continues_all_five_seeds(resuming):
     assert "--max-iterations" not in script
     assert "pip install --no-cache-dir --no-build-isolation" in script
     assert '"checkpoints/end_36h.pt"' in script
-    assert job["allocationPolicy"]["location"]["allowedLocations"] == ["regions/europe-west1"]
+    assert job["allocationPolicy"]["location"]["allowedLocations"] == ["regions/us-central1"]
+    assert job["allocationPolicy"]["serviceAccount"]["email"] == SERVICE_ACCOUNT
+    assert f"BUCKET_ROOT={BUCKET}" in script
+    assert PROJECT == "praxis-citron-391817"
+    assert all(obj["uri"].startswith(BUCKET + "/")
+               for entry in load_manifest()["seeds"] for obj in entry["objects"].values())
 
 
 def test_rejects_source_destination_collision_and_incomplete_manifest(tmp_path):
@@ -115,9 +121,10 @@ def test_full_state_validation_rejects_mismatched_or_thinned_state(tmp_path, mon
         exec(compile(CHECK_STATE, "worker-validation", "exec"), {})
 
 
-def test_preflight_rejects_active_writer(monkeypatch):
+@pytest.mark.parametrize("state", ["RUNNING", "DELETION_IN_PROGRESS"])
+def test_preflight_rejects_active_writer(monkeypatch, state):
     from gcp import dream_steinberger_reference_72h_batch as launcher
-    monkeypatch.setattr(launcher, "cloud_json", lambda *args: [{"name": "existing", "status": {"state": "RUNNING"}}])
+    monkeypatch.setattr(launcher, "cloud_json", lambda *args: [{"name": "existing", "status": {"state": state}}])
     with pytest.raises(ValueError, match="active Batch jobs"):
         preflight(load_manifest())
 
@@ -156,9 +163,81 @@ def test_worker_role_check_accepts_required_grants_and_rejects_conditional_or_ot
 def test_prepare_wrapper_has_no_cloud_side_effects(tmp_path):
     repo = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
-    env.update(DREAM_JOB_JSON=str(tmp_path / "job.json"), DREAM_RUN_ID=RUN_ID)
+    env.update(DREAM_JOB_JSON=str(tmp_path / "job.json"))
+    env.pop("DREAM_RUN_ID", None)
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
     result = subprocess.run(["/bin/bash", str(repo / "gcp/run_dream_steinberger_reference_72h.sh"), "prepare"],
                             env=env, capture_output=True, text=True, check=True)
     assert "no job has been submitted" in result.stdout
+    assert f"Project: {PROJECT}; compute region: {REGION}" in result.stdout
     assert json.loads((tmp_path / "job.json").read_text())["taskGroups"][0]["taskCount"] == 5
+
+
+@pytest.mark.parametrize("field", ["size", "md5_hash", "crc32c_hash", "original_uri", "uri", "iteration", "source_manifest_sha256"])
+def test_praxis_manifest_rejects_changed_content_or_provenance(tmp_path, field):
+    manifest = load_manifest()
+    if field == "iteration":
+        manifest["seeds"][0][field] += 1
+    elif field == "source_manifest_sha256":
+        manifest["storage_verification"][field] = "changed"
+    else:
+        obj = manifest["seeds"][0]["objects"]["checkpoint"]
+        obj[field] = obj[field] + 1 if field == "size" else "changed"
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        load_manifest(path)
+
+
+def test_preflight_verifies_praxis_storage_without_calling_old_project(monkeypatch):
+    from gcp import dream_steinberger_reference_72h_batch as launcher
+    manifest = load_manifest()
+    objects = {obj["uri"]: obj for seed in manifest["seeds"] for obj in seed["objects"].values()}
+    calls = []
+    member = f"serviceAccount:{SERVICE_ACCOUNT}"
+    def fake_cloud(*args):
+        calls.append(args)
+        assert not any("clever-overview" in arg for arg in args)
+        if args[:3] == ("batch", "jobs", "list"):
+            assert args[args.index("--project") + 1] == PROJECT
+            assert args[args.index("--location") + 1] == REGION
+            return []
+        if args[:2] == ("projects", "get-iam-policy"):
+            return {"bindings": [{"role": role, "members": [member]} for role in WORKER_ROLES]}
+        if args[:3] == ("storage", "buckets", "get-iam-policy"):
+            assert args[3] == BUCKET
+            return {"bindings": [{"role": "roles/storage.objectAdmin", "members": [member]}]}
+        if args[:3] == ("storage", "objects", "describe"):
+            return objects[args[3]]
+        pytest.fail(f"Unexpected cloud request: {args}")
+    monkeypatch.setattr(launcher, "cloud_json", fake_cloud)
+    report = preflight(manifest)
+    assert report["project"] == PROJECT
+    assert report["region"] == REGION
+    assert report["worker_storage_verified"]
+    assert len(report["seeds"]) == 5
+    assert len(calls) == 23
+
+
+def test_worker_storage_requires_read_and_write_access():
+    member = f"serviceAccount:{SERVICE_ACCOUNT}"
+    for role in ("roles/storage.objectUser", "roles/storage.objectAdmin"):
+        check_worker_storage({"bindings": [{"role": role, "members": [member]}]})
+    for role in ("roles/storage.objectViewer", "roles/storage.objectCreator"):
+        with pytest.raises(ValueError, match="read inputs and write results"):
+            check_worker_storage({"bindings": [{"role": role, "members": [member]}]})
+
+
+def test_status_wrapper_queries_new_project_and_run(tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    fake_gcloud = tmp_path / "gcloud"
+    fake_gcloud.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    fake_gcloud.chmod(0o755)
+    env = os.environ.copy()
+    env.pop("DREAM_RUN_ID", None)
+    env["PATH"] = str(tmp_path) + os.pathsep + env["PATH"]
+    result = subprocess.run(["/bin/bash", str(repo / "gcp/run_dream_steinberger_reference_72h.sh"), "status"],
+                            env=env, capture_output=True, text=True, check=True)
+    assert result.stdout.splitlines() == ["batch", "jobs", "list", f"--project={PROJECT}",
+                                         f"--location={REGION}", f"--filter=name:{RUN_ID}",
+                                         "--format=table(name.basename(),status.state,createTime)"]
