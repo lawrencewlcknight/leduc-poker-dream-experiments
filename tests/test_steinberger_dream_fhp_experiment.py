@@ -113,11 +113,9 @@ def test_endpoint_rules_are_distinct_from_checkpoint_monitor(tmp_path, monkeypat
     assert row["active_training_seconds"] > 24 * 3600
 
 
-def test_invalid_and_conflicting_pilot_budgets_rejected(tmp_path):
+def test_invalid_budgets_and_seeds_rejected(tmp_path):
     for options in ({"training_hours":0}, {"training_hours":float("nan")},
-                    {"max_iterations":0}, {"max_iterations":1.5}, {"seed":-1},
-                    {"full_recipe_pilot":True, "smoke":True},
-                    {"full_recipe_pilot":True, "max_iterations":2}):
+                    {"max_iterations":0}, {"max_iterations":1.5}, {"seed":-1}):
         with pytest.raises(ValueError):
             run.run_training(output_dir=tmp_path, **options)
 

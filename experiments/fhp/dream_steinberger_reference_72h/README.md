@@ -141,9 +141,6 @@ python3 -m experiments.fhp.dream_steinberger_reference_72h.run train \
   --output-dir outputs/dream_fhp_exp48_smoke --seed 1234 --smoke
 
 python3 -m experiments.fhp.dream_steinberger_reference_72h.run train \
-  --output-dir outputs/dream_fhp_exp48_pilot --seed 1234 --full-recipe-pilot
-
-python3 -m experiments.fhp.dream_steinberger_reference_72h.run train \
   --output-dir outputs/dream_fhp_exp48_seed_1234 --seed 1234 --training-hours 72
 
 python3 -m experiments.fhp.dream_steinberger_reference_72h.run train \
@@ -151,11 +148,8 @@ python3 -m experiments.fhp.dream_steinberger_reference_72h.run train \
 ```
 
 Smoke retains all 12 actors and production network shapes but reduces work and
-replay capacities; it is an integration check. The full-recipe pilot runs one
-complete production iteration with unchanged learning settings. Its status is
-`iteration_limit_reached`, not completion of the study. Inspect its runtime,
-peak memory, replay growth, checkpoint write and evaluation cost before the long
-run. Initial replay occupancy alone cannot establish eventual full-buffer usage.
+replay capacities; it is an optional integration check. The full experiment can
+start directly with the 72-hour training command.
 
 An interrupted run resumes to the same cumulative 72-hour target. An explicitly
 extended run can continue to a higher target using the same command with
@@ -185,24 +179,19 @@ historical-policy reader memory-maps at most four archive chunks at a time.
 These bounds make 16 GiB a reasonable allocation, but replay storage is not total
 process memory: models, optimizers, caches, checkpoint serialization/restoration,
 and evaluation add overhead. Peak memory has not yet been measured in a full
-production run. Validate full-buffer fitting, checkpoint saving/restoration and
-evaluation as well as the full-recipe pilot before treating this as an empirically
-validated limit; a short pilot alone does not establish eventual peak memory.
+production run. The full experiment records peak RSS and runtime metrics for
+inspection during training.
 
 The [Batch Debian 12 image family](https://docs.cloud.google.com/batch/docs/view-os-images) is explicit, retaining
 the Python 3.11 operating-system series; exact Python and package versions are
 recorded and checked on resume. The wall-time ceiling is 168 hours, not a runtime estimate.
-Automatic retries are disabled. Smoke and pilot modes default to one seed,
-1234, with two-hour and 24-hour wall ceilings respectively.
+Automatic retries are disabled. Optional smoke mode defaults to one seed,
+1234, with a two-hour wall ceiling.
 
 ```bash
 python3 gcp/dream_steinberger_fhp_72h_batch.py \
   --kind smoke --repo-ref FULL_PUSHED_40_CHARACTER_COMMIT_SHA \
   --run-id dream-fhp-exp48-smoke-UNIQUE --output /tmp/dream_fhp_exp48_smoke.json
-
-python3 gcp/dream_steinberger_fhp_72h_batch.py \
-  --kind pilot --repo-ref FULL_PUSHED_40_CHARACTER_COMMIT_SHA \
-  --run-id dream-fhp-exp48-pilot-UNIQUE --output /tmp/dream_fhp_exp48_pilot.json
 
 python3 gcp/dream_steinberger_fhp_72h_batch.py \
   --repo-ref FULL_PUSHED_40_CHARACTER_COMMIT_SHA \
@@ -223,9 +212,9 @@ the same `REGION` is used for both Batch submission and VM placement. The Python
 builder also accepts `--region` when used directly; its JSON does not select the
 submission project, so direct `gcloud batch jobs submit` calls must pass
 `--project praxis-citron-391817 --location us-central1`.
-Explicit `run`, `smoke-cloud` and `pilot-cloud` actions submit jobs.
-For a reviewable pilot specification use `KIND=pilot` with `dry-run`. Seed and
-parallelism overrides are optional; smoke/pilot keep the one-seed default.
+Explicit `run` and `smoke-cloud` actions submit jobs. Seed and parallelism
+overrides are optional; smoke keeps the one-seed default.
+Start the full five-seed 72-hour experiment directly:
 
 ```bash
 export PROJECT_ID="praxis-citron-391817"
@@ -235,19 +224,8 @@ export SA_EMAIL="leduc-dream-runner@praxis-citron-391817.iam.gserviceaccount.com
 export REPO_REF="FULL_PUSHED_40_CHARACTER_COMMIT_SHA"
 unset SOURCE_ARCHIVE_URI SOURCE_ARCHIVE_SHA256 MAX_ITERATIONS MAX_WALL_HOURS JOB_ID JOB_JSON
 
-# One seed, one full production iteration on the same 16 GiB VM.
-export RUN_ID="dream-fhp-exp48-pilot-$(date -u '+%Y%m%d-%H%M%S')"
-SEEDS=1234 PARALLELISM=1 KIND=pilot bash gcp/run_dream_steinberger_fhp_72h.sh dry-run
-SEEDS=1234 PARALLELISM=1 bash gcp/run_dream_steinberger_fhp_72h.sh pilot-cloud
-bash gcp/run_dream_steinberger_fhp_72h.sh status
-```
-
-After reviewing the pilot, use a fresh prefix for the five-seed 72-hour study:
-
-```bash
 export RUN_ID="dream-fhp-exp48-72h-$(date -u '+%Y%m%d-%H%M%S')"
 export KIND=train TRAINING_HOURS=72 SEEDS=1234,2025,31415,27182,16180 PARALLELISM=5
-bash gcp/run_dream_steinberger_fhp_72h.sh dry-run
 bash gcp/run_dream_steinberger_fhp_72h.sh run
 bash gcp/run_dream_steinberger_fhp_72h.sh status
 ```
@@ -283,8 +261,8 @@ NumPy 1.26.4, OpenSpiel 1.6.3 and SciPy 1.15.3. All 65 targeted tests passed, in
   configured capacity occupies 2,001,599,808 array bytes before model,
   optimizer, temporary batch and archive overhead.
 - Batch generation, shell syntax and a launcher dry run passed. They submitted
-  no cloud jobs. The full 72-hour runs and the full-recipe cloud timing pilot
-  have not been executed as part of implementation validation.
+  no cloud jobs. The full 72-hour runs have not been executed as part of
+  implementation validation.
 
 To repeat checks against the original code, clone the pinned DREAM revision
 and set `STEINBERGER_DREAM_ROOT` to that checkout before running the test suite.

@@ -47,16 +47,6 @@ def test_production_is_five_independent_72h_tasks():
     assert "dream_steinberger_reference_72h.run train" in text
 
 
-def test_full_recipe_pilot_preserves_production_configuration():
-    for flag in (("--kind", "pilot"), ("--full-recipe-pilot",)):
-        job = build_job(arguments(*flag))
-        assert job["taskGroups"][0]["taskCount"] == 1
-        assert job["taskGroups"][0]["taskSpec"]["maxRunDuration"] == "86400s"
-        assert "--full-recipe-pilot" in script(job)
-        assert "--smoke" not in script(job)
-        assert "--training-hours 72.0" in script(job)
-
-
 def test_smoke_is_explicit_and_tiny():
     job = build_job(arguments("--kind", "smoke"))
     assert job["taskGroups"][0]["taskCount"] == 1
@@ -84,8 +74,7 @@ def test_invalid_sources_limits_and_modes_are_rejected():
     for flags in (("--repo-ref", "main"), ("--training-hours", "nan"),
                   ("--training-hours", "0"), ("--max-wall-hours", "72"),
                   ("--max-wall-hours", "337"), ("--parallelism", "0"),
-                  ("--kind", "smoke", "--resume"), ("--kind", "pilot", "--resume"),
-                  ("--kind", "pilot", "--max-iterations", "2"),
+                  ("--kind", "smoke", "--resume"),
                   ("--max-iterations", "0"), ("--run-id", "../escape"),
                   ("--region", "us-central1-a"), ("--region", ""),
                   ("--source-archive-sha256", "b" * 64)):
@@ -128,7 +117,7 @@ def test_isolated_cpu_environment_keeps_legacy_requirements_untouched():
 
 
 def test_generated_scripts_pass_shell_syntax(tmp_path):
-    for mode in ("train", "smoke", "pilot"):
+    for mode in ("train", "smoke"):
         path = tmp_path / (mode + ".sh")
         path.write_text(script(build_job(arguments("--kind", mode))))
         subprocess.run(["bash", "-n", str(path)], check=True)

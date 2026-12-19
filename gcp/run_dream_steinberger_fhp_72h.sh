@@ -11,13 +11,8 @@ case "$ACTION" in
     cd "$REPO_DIR"
     exec python3 -m "$MODULE" train --smoke --seed 1234 \
       --output-dir "${SMOKE_OUTPUT:-/tmp/dream-fhp-exp48-smoke}" ;;
-  pilot-local)
-    cd "$REPO_DIR"
-    exec python3 -m "$MODULE" train --full-recipe-pilot --seed 1234 \
-      --device cpu --torch-num-threads 8 \
-      --output-dir "${PILOT_OUTPUT:-/tmp/dream-fhp-exp48-pilot}" ;;
-  dry-run|run|resume|smoke-cloud|pilot-cloud|status) ;;
-  *) echo "Usage: $0 [dry-run|run|resume|smoke-local|pilot-local|smoke-cloud|pilot-cloud|status]" >&2; exit 2 ;;
+  dry-run|run|resume|smoke-cloud|status) ;;
+  *) echo "Usage: $0 [dry-run|run|resume|smoke-local|smoke-cloud|status]" >&2; exit 2 ;;
 esac
 PROJECT_ID="${PROJECT_ID:-praxis-citron-391817}"
 REGION="${REGION:-us-central1}"
@@ -45,7 +40,6 @@ else
 fi
 KIND="${KIND:-train}"
 if [[ "$ACTION" == "smoke-cloud" ]]; then KIND=smoke; fi
-if [[ "$ACTION" == "pilot-cloud" ]]; then KIND=pilot; fi
 FLAGS+=(--kind "$KIND")
 if [[ "$ACTION" == "resume" ]]; then FLAGS+=(--resume); fi
 if [[ -n "${SEEDS:-}" ]]; then FLAGS+=(--seeds "$SEEDS"); fi

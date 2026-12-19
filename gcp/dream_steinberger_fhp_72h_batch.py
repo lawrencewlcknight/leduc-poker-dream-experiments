@@ -40,7 +40,7 @@ def _gcs_uri(value: str) -> bool:
 
 def wall_hours(args) -> float:
     return args.max_wall_hours if args.max_wall_hours is not None else (
-        2.0 if args.kind == "smoke" else (24.0 if args.kind == "pilot" else 168.0))
+        2.0 if args.kind == "smoke" else 168.0)
 
 
 def validate_args(args) -> None:
@@ -81,9 +81,7 @@ def validate_args(args) -> None:
     if args.max_iterations is not None and args.max_iterations < 1:
         raise ValueError("--max-iterations must be positive")
     if args.kind != "train" and args.resume:
-        raise ValueError("smoke and timing-pilot jobs cannot resume production runs")
-    if args.kind == "pilot" and args.max_iterations not in (None, 1):
-        raise ValueError("the full-recipe pilot runs exactly one outer iteration")
+        raise ValueError("smoke jobs cannot resume production runs")
 
 
 def _source_script(args) -> str:
@@ -127,9 +125,7 @@ def _script(args) -> str:
     flags = " --smoke" if args.kind == "smoke" else ""
     if args.resume:
         flags += " --resume"
-    if args.kind == "pilot":
-        flags += " --full-recipe-pilot"
-    elif args.max_iterations is not None:
+    if args.max_iterations is not None:
         flags += f" --max-iterations {int(args.max_iterations)}"
     source = {"experiment": 48, "boot_image": BOOT_IMAGE, "source_mode": "archive" if args.source_archive_uri else "git",
               "repo_url": args.repo_url,
@@ -281,7 +277,7 @@ def build_job(args) -> dict:
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kind", choices=("train", "smoke", "pilot"), default="train")
+    parser.add_argument("--kind", choices=("train", "smoke"), default="train")
     parser.add_argument("--output", type=Path, required=True)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--repo-ref", help="Full committed and pushed 40-character Git SHA")
@@ -293,16 +289,14 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bucket-root", default=BUCKET_ROOT)
     parser.add_argument("--service-account", default=SERVICE_ACCOUNT)
     parser.add_argument("--seeds", type=parse_seeds, default=None,
-                        help="Default: five production seeds; seed1234 only for smoke/pilot")
+                        help="Default: five production seeds; seed1234 only for smoke")
     parser.add_argument("--parallelism", type=int, default=None)
-    parser.add_argument("--full-recipe-pilot", dest="kind", action="store_const", const="pilot",
-                        help="One full production iteration; no reduced smoke settings")
     parser.add_argument("--training-hours", type=float, default=72.0,
                         help="Cumulative active training target, including when resuming")
     parser.add_argument("--max-wall-hours", type=float, default=None,
-                        help="Whole task cap; defaults to 168 hours for training, 24 for pilot, 2 for smoke")
+                        help="Whole task cap; defaults to 168 hours for training, 2 for smoke")
     parser.add_argument("--max-iterations", type=int, default=None,
-                        help="Optional production-config timing pilot; not completion of 72 hours")
+                        help="Optional cumulative iteration limit; unset for the full 72-hour run")
     parser.add_argument("--resume", action="store_true",
                         help="Continue the same run-id/seed prefix and exact source identity")
     return parser

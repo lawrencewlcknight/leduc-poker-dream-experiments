@@ -328,9 +328,8 @@ def _recording_config(smoke=False, checkpoint_interval_seconds=None):
 
 def run_training(*, output_dir, seed=DEFAULT_SEED, training_hours=DEFAULT_TRAINING_HOURS,
                  resume=False, smoke=False, device="cpu", torch_num_threads=None,
-                 sync_uri=None, max_iterations=None, checkpoint_interval_seconds=None,
-                 full_recipe_pilot=False):
-    """Run one seed; time and optional pilot iteration limits are cumulative."""
+                 sync_uri=None, max_iterations=None, checkpoint_interval_seconds=None):
+    """Run one seed; time and optional iteration limits are cumulative."""
     output_dir = Path(output_dir).resolve()
     if isinstance(seed, bool) or int(seed) != seed or not 0 <= seed < 2**32:
         raise ValueError("seed must be an integer in [0, 2**32)")
@@ -340,10 +339,6 @@ def run_training(*, output_dir, seed=DEFAULT_SEED, training_hours=DEFAULT_TRAINI
     if max_iterations is not None and (isinstance(max_iterations, bool) or
                                       int(max_iterations) != max_iterations or max_iterations < 1):
         raise ValueError("max_iterations must be a positive integer")
-    if full_recipe_pilot:
-        if smoke or resume or max_iterations not in (None, 1):
-            raise ValueError("full-recipe pilot is one fresh production iteration, without smoke/resume")
-        max_iterations = 1
     if sync_uri is not None and not sync_uri.startswith("gs://"):
         raise ValueError("sync_uri must be a gs:// URI")
     config = build_config(smoke=smoke, torch_num_threads=torch_num_threads)
@@ -390,14 +385,14 @@ def run_training(*, output_dir, seed=DEFAULT_SEED, training_hours=DEFAULT_TRAINI
     state["sessions"].append({"started_utc": datetime.now(timezone.utc).isoformat(),
                              "resume": bool(resume), "device": device,
                              "target_training_hours": training_hours,
-                             "max_iterations": max_iterations, "full_recipe_pilot": full_recipe_pilot,
+                             "max_iterations": max_iterations,
                              "software": current_software})
     metadata = {"experiment_id": EXPERIMENT_ID, "experiment_name": EXPERIMENT_NAME,
                 "status": "running", "seeds": [seed], "completed_seeds": [], "smoke": smoke,
                 "training_config": config, "recording_config": recording,
                 "requested_training_hours": training_hours,
                 "stopping_rule": "First complete outer iteration reaching cumulative active training target",
-                "max_iterations": max_iterations, "full_recipe_pilot": full_recipe_pilot,
+                "max_iterations": max_iterations,
                 "sources": {"dream": {"url": AUTHOR_DREAM_URL, "commit": AUTHOR_DREAM_COMMIT},
                             "pokerrl": {"url": AUTHOR_POKERRL_URL, "commit": AUTHOR_POKERRL_COMMIT}},
                 "fidelity": solver.fidelity_metadata(), "provenance": state["provenance"],
@@ -506,10 +501,9 @@ def main(argv=None):
                        help="Cumulative active training target; production default72h")
     train.add_argument("--resume", action="store_true")
     train.add_argument("--smoke", action="store_true")
-    train.add_argument("--full-recipe-pilot", action="store_true")
     train.add_argument("--device", default="cpu", choices=("cpu",))
     train.add_argument("--torch-num-threads", type=int)
-    train.add_argument("--max-iterations", type=int, help="Optional cumulative pilot iteration limit")
+    train.add_argument("--max-iterations", type=int, help="Optional cumulative iteration limit")
     train.add_argument("--sync-uri", help="Upload complete checkpoint generations to GCS")
     train.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
@@ -524,7 +518,7 @@ def main(argv=None):
         result = run_training(output_dir=run_dir, seed=args.seed, training_hours=hours,
                               resume=args.resume, smoke=args.smoke, device=args.device,
                               torch_num_threads=args.torch_num_threads, sync_uri=args.sync_uri,
-                              max_iterations=args.max_iterations, full_recipe_pilot=args.full_recipe_pilot)
+                              max_iterations=args.max_iterations)
     except Exception as error:
         LOGGER.exception("Experiment 48 failed; completed checkpoints remain available")
         write_json(run_dir / "failed_seeds.json", [{"seed": args.seed, "error": str(error)}])
