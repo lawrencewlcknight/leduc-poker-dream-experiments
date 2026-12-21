@@ -44,7 +44,9 @@ def validate_args(args) -> None:
     if not math.isfinite(args.max_wall_hours) or args.max_wall_hours <= 0:
         raise ValueError("--max-wall-hours must be positive and finite")
     effective_hours = 0.00001 if args.kind == "smoke" else args.training_hours
-    if args.max_wall_hours <= effective_hours:
+    # A resumed learner's active-time target includes work from earlier jobs;
+    # this task's wall timeout only covers the remaining continuation.
+    if not args.resume and args.max_wall_hours <= effective_hours:
         raise ValueError("wall-time limit must exceed active training hours")
     if not args.seeds or len(set(args.seeds)) != len(args.seeds):
         raise ValueError("provide at least one distinct seed")

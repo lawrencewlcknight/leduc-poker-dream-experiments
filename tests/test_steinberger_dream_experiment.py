@@ -117,6 +117,27 @@ def test_policy_table_archive_and_exact_crossplay(tmp_path):
     assert (tmp_path / "run/multiseed_curves.npz").is_file()
 
 
+def test_second_continuation_preserves_learner_state(tmp_path):
+    """Two successive resumes must match one uninterrupted learner trajectory."""
+    whole, split = tmp_path / "whole", tmp_path / "split"
+    run_training(output_dir=whole, smoke=True, max_iterations=6, training_hours=96)
+    run_training(output_dir=split, smoke=True, max_iterations=2, training_hours=36)
+    middle = run_training(output_dir=split, smoke=True, max_iterations=4,
+                          training_hours=72, resume=True)
+    assert middle["resume_count"] == 1
+    old = split / middle["end_checkpoint_path"]
+    old_bytes = old.read_bytes()
+    final = run_training(output_dir=split, smoke=True, max_iterations=6,
+                         training_hours=96, resume=True)
+    left = torch.load(whole / "checkpoints/latest.pt", weights_only=False)
+    right = torch.load(split / "checkpoints/latest.pt", weights_only=False)
+    _equal(left["solver"], right["solver"])
+    assert final["resume_count"] == 2 and final["requested_training_hours"] == 96
+    assert old.read_bytes() == old_bytes
+    assert len(right["solver"]["history"]) == 2
+    assert all(len(history) == 6 for history in right["solver"]["history"])
+
+
 def test_time_budget_completion_extension_and_monotonic_resume(tmp_path):
     result = run_training(output_dir=tmp_path, smoke=True, training_hours=1e-12)
     assert result["iteration"] == 1 and result["status"] == "complete"

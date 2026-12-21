@@ -1,8 +1,8 @@
 # Author-reference DREAM on OpenSpiel Leduc (Experiment 47)
 
-The completed five-seed run has a prepared
-[36-to-72-hour continuation](continuation_72h/README.md), using its recovered
-full checkpoints and the original learner revision.
+The five-seed run completed its [36-to-72-hour continuation](continuation_72h/README.md).
+A [72-to-96-hour continuation](continuation_96h/README.md) is now prepared,
+using the completed 72-hour full checkpoints and the original learner revision.
 
 This experiment ports the author DREAM learner to OpenSpiel's standard Leduc
 game. It is separate from the existing DREAM-style experiments, including
